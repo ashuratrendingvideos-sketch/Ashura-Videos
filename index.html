@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bongo Trending Video</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .app-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .slider-track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .slide {
+      position: relative;
+      min-width: 100vw;
+      width: 100vw;
+      height: 100vh;
+      flex-shrink: 0;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    video {
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      display: block;
+      background: #000;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-name {
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .unlock-btn {
+      pointer-events: auto;
+      background: #16a34a;
+      color: #fff;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .unlock-btn.unlocked {
+      background: rgba(22, 163, 74, 0.25);
+      border-color: rgba(74, 222, 128, 0.6);
+      color: #86efac;
+      pointer-events: none;
+    }
+
+    .bottom-controls {
+      position: fixed;
+      bottom: 20px;
+      left: 14px;
+      right: 14px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .nav-group {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .nav-btn {
+      background: rgba(20, 20, 20, 0.78);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      width: 44px;
+      height: 38px;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-title {
+      background: rgba(0, 0, 0, 0.65);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      max-width: 65%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .teaser-banner {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 72px;
+      z-index: 25;
+      background: rgba(20, 20, 20, 0.9);
+      border: 1px solid rgba(74, 222, 128, 0.5);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+    }
+
+    .teaser-banner.active {
+      display: flex;
+    }
+
+    .teaser-text {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #f4f4f5;
+    }
+
+    .teaser-text strong {
+      color: #4ade80;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .teaser-pay-btn {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .paywall-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .paywall-backdrop.active {
+      display: flex;
+    }
+
+    .paywall-card {
+      width: 100%;
+      max-width: 380px;
+      background: rgba(20, 20, 20, 0.94);
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      border-radius: 16px;
+      padding: 22px 18px;
+      text-align: center;
+    }
+
+    .paywall-card h2 {
+      font-size: 18px;
+      line-height: 1.4;
+      margin-bottom: 10px;
+      color: #4ade80;
+    }
+
+    .paywall-card p {
+      font-size: 14px;
+      color: #e4e4e7;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+
+    .pay-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: #16a34a;
+      color: #fff;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container" id="appContainer">
+    <div class="top-bar">
+      <div class="brand-group">
+        <div class="brand-name">Bongo Trending Video</div>
+      </div>
+      <button class="unlock-btn" id="openPaywallTop">Lipia 1,000 TZS • VIP</button>
+    </div>
+
+    <div class="slider-track" id="sliderTrack"></div>
+
+    <div class="teaser-banner" id="teaserBanner">
+      <div class="teaser-text" id="teaserText">
+        <strong>Lipia 1,000/= VIP Kuona Video Zote</strong>
+        Lipia 1,000/= sasa kutazama kila video za kila aina bila kizuizi.
+      </div>
+      <button class="teaser-pay-btn" id="bannerPayBtn">Lipia Sasa</button>
+    </div>
+
+    <div class="bottom-controls">
+      <div class="video-title" id="videoTitle">Trending Clip</div>
+      <div class="nav-group">
+        <button class="nav-btn" id="prevBtn" aria-label="Video iliyotangulia">&lt;</button>
+        <button class="nav-btn" id="nextBtn" aria-label="Video inayofuata">&gt;</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="paywall-backdrop" id="paywallModal">
+    <div class="paywall-card">
+      <h2>LIPIA 1,000/= KUONA VIDEO ZOTE • VIP</h2>
+      <p id="paywallReason">Lipia 1,000/= VIP sasa kutazama kila video za kila aina bila kizuizi.</p>
+      <button class="pay-btn" id="confirmPayBtn">Lipia 1,000 TZS Sasa</button>
+    </div>
+  </div>
+
+  <script>
+    const SNIPPE_PAYMENT_LINK = "https://snippe.me/pay/ashura-trending-videos";
+    const FINAL_PAYMENT_LINK = "https://snippe.me/pay/ashura-trending-videos";
+    const STORAGE_KEY = "bongo_trending_vip_tier_v6";
+    const STAGE1_DONE_KEY = "bongo_trending_stage1_done_v6";
+
+    const videos = [
+      { title: "Trending Clip", src: "VID_20261129_225648_740.mp4" },
+      { title: "Trending Clip", src: "1795982835841.mp4" },
+      { title: "Trending Clip", src: "1795982946878.mp4" },
+      { title: "Trending Clip", src: "VID_20261129_230355_187.mp4" },
+      { title: "Trending Clip", src: "VID_20261129_231427_064.mp4" },
+      { title: "Trending Clip", src: "VID_20261128_174242_877.mp4" },
+      { title: "Trending Clip", src: "VID_20261128_113320_483.mp4" },
+      { title: "Trending Clip", src: "VID_20261128_113502_451.mp4" },
+      { title: "Trending Clip", src: "VID_20261128_174313_360.mp4" },
+      { title: "Trending Clip", src: "VID_20261128_174752_860.mp4" },
+      { title: "Trending Clip", src: "VID_20261128_174856_953.mp4" }
+    ];
+
+    const teaserSeconds = 3;
+    const slowSlideDelayMs = 3500;
+    const slideTransitionStyle = "transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)";
+
+    let accessLevel = 0;
+    let currentIndex = 0;
+    let teaserTimer = null;
+    let slowSlideTimer = null;
+    let loopResetTimer = null;
+    let slowSlideStarted = false;
+    let pendingPaymentStage = 1;
+
+    const sliderTrack = document.getElementById("sliderTrack");
+    const videoTitle = document.getElementById("videoTitle");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const paywallModal = document.getElementById("paywallModal");
+    const paywallReason = document.getElementById("paywallReason");
+    const openPaywallTop = document.getElementById("openPaywallTop");
+    const confirmPayBtn = document.getElementById("confirmPayBtn");
+    const teaserBanner = document.getElementById("teaserBanner");
+    const teaserText = document.getElementById("teaserText");
+    const bannerPayBtn = document.getElementById("bannerPayBtn");
+
+    function checkAndPersistUnlock() {
+      let savedLevel = 0;
+      let stage1Done = false;
+      try {
+        savedLevel = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10) || 0;
+        stage1Done = localStorage.getItem(STAGE1_DONE_KEY) === "true";
+      } catch (err) {
+        savedLevel = 0;
+        stage1Done = false;
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const paidFlag = (urlParams.get("paid") || "").toLowerCase();
+      const unlockedFlag = (urlParams.get("unlocked") || "").toLowerCase();
+      const statusFlag = (urlParams.get("status") || "").toLowerCase();
+      const stageFlag = (urlParams.get("stage") || "").toLowerCase();
+      const hashVal = (window.location.hash || "").toLowerCase();
+
+      let urlLevel = 0;
+      const isExplicitStage2 =
+        paidFlag === "2" ||
+        paidFlag === "all" ||
+        paidFlag === "final" ||
+        unlockedFlag === "2" ||
+        unlockedFlag === "all" ||
+        stageFlag === "2" ||
+        stageFlag === "final" ||
+        hashVal === "#vip2" ||
+        hashVal === "#all";
+
+      const isPaidParam =
+        paidFlag === "1" ||
+        paidFlag === "true" ||
+        unlockedFlag === "1" ||
+        unlockedFlag === "true" ||
+        statusFlag === "paid" ||
+        statusFlag === "success" ||
+        statusFlag === "completed" ||
+        stageFlag === "1" ||
+        hashVal === "#vip" ||
+        hashVal === "#paid" ||
+        hashVal === "#unlocked";
+
+      if (isExplicitStage2) {
+        urlLevel = 2;
+      } else if (isPaidParam) {
+        urlLevel = stage1Done || savedLevel >= 1 ? 2 : 1;
+      }
+
+      accessLevel = Math.max(savedLevel, urlLevel);
+
+      try {
+        localStorage.setItem(STORAGE_KEY, String(accessLevel));
+        if (accessLevel >= 1) {
+          localStorage.setItem(STAGE1_DONE_KEY, "true");
+        }
+      } catch (err) {}
+
+      if (urlLevel > 0) {
+        try {
+          const cleanUrl =
+            window.location.pathname +
+            window.location.search
+              .replace(/([?&])(paid|unlocked|status|stage)=[^&]*/gi, "")
+              .replace(/^&/, "?")
+              .replace(/\?$/, "");
+          window.history.replaceState({}, document.title, cleanUrl || window.location.pathname);
+        } catch (err) {}
+      }
+
+      if (accessLevel === 1) {
+        currentIndex = 0;
+      } else if (accessLevel >= 2 && (isExplicitStage2 || stage1Done)) {
+        currentIndex = 3;
+      }
+    }
+
+    function updateVipBadge() {
+      if (accessLevel >= 2) {
+        openPaywallTop.textContent = "VIP • IMEFUNGULIWA";
+        openPaywallTop.classList.add("unlocked");
+        teaserBanner.classList.remove("active");
+      } else {
+        openPaywallTop.textContent = "Lipia 1,000 TZS • VIP";
+        openPaywallTop.classList.remove("unlocked");
+      }
+    }
+
+    function clearTimers() {
+      if (teaserTimer) {
+        clearTimeout(teaserTimer);
+        teaserTimer = null;
+      }
+      if (slowSlideTimer) {
+        clearTimeout(slowSlideTimer);
+        slowSlideTimer = null;
+      }
+      if (loopResetTimer) {
+        clearTimeout(loopResetTimer);
+        loopResetTimer = null;
+      }
+    }
+
+    function pauseAllVideos() {
+      const allVids = sliderTrack.querySelectorAll("video");
+      allVids.forEach((v) => v.pause());
+    }
+
+    function forceAutoplay(vid, shouldMute) {
+      if (!vid) return;
+      vid.muted = Boolean(shouldMute);
+      vid.volume = 1;
+      const playPromise = vid.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          vid.muted = true;
+          vid.play().catch(() => {});
+        });
+      }
+    }
+
+    function unlockAudioOnFirstTouch() {
+      if (accessLevel === 0 && currentIndex === 0 && !slowSlideStarted) {
+        const firstVid = sliderTrack.querySelectorAll("video")[0];
+        if (firstVid && firstVid.muted) {
+          firstVid.muted = false;
+          firstVid.volume = 1;
+          firstVid.play().catch(() => {});
+        }
+      }
+    }
+
+    document.addEventListener("touchstart", unlockAudioOnFirstTouch, { once: true, passive: true });
+    document.addEventListener("click", unlockAudioOnFirstTouch, { once: true });
+
+    function updateTeaserBannerForSlide() {
+      if (accessLevel >= 2) {
+        teaserBanner.classList.remove("active");
+        return;
+      }
+      pendingPaymentStage = accessLevel === 1 ? 2 : 1;
+      teaserText.innerHTML =
+        accessLevel === 1
+          ? `<strong>Lipia 1,000/= VIP Kuona Video Ya 4 Na Kuendelea</strong>Lipia 1,000/= sasa kutazama kila video za kila aina bila kizuizi.`
+          : `<strong>Lipia 1,000/= VIP Kuona Video Zote</strong>Lipia 1,000/= sasa kutazama kila video za kila aina bila kizuizi.`;
+      teaserBanner.classList.add("active");
+    }
+
+    function openPaywall(stage, reasonText, keepVideosPlaying) {
+      if (accessLevel >= 2) {
+        paywallModal.classList.remove("active");
+        return;
+      }
+      pendingPaymentStage = stage || (accessLevel === 1 ? 2 : 1);
+      if (!keepVideosPlaying) {
+        pauseAllVideos();
+      }
+      paywallReason.textContent =
+        reasonText ||
+        "Lipia 1,000/= VIP sasa kutazama kila video za kila aina bila kizuizi.";
+      paywallModal.classList.add("active");
+      updateTeaserBannerForSlide();
+    }
+
+    function scheduleNextSlowSlide() {
+      if (slowSlideTimer) {
+        clearTimeout(slowSlideTimer);
+      }
+      if (accessLevel > 0 || !slowSlideStarted) return;
+
+      slowSlideTimer = setTimeout(() => {
+        if (accessLevel > 0 || !slowSlideStarted) return;
+        const allVids = sliderTrack.querySelectorAll("video");
+        const nextIdx = (currentIndex + 1) % allVids.length;
+        if (allVids[nextIdx]) {
+          allVids[nextIdx].currentTime = 0;
+          forceAutoplay(allVids[nextIdx], true);
+        }
+        goToSlide(currentIndex + 1, true);
+      }, slowSlideDelayMs);
+    }
+
+    function triggerTeaserEndAndStartSlowSlides() {
+      if (accessLevel > 0) return;
+      clearTimers();
+      slowSlideStarted = true;
+      openPaywall(
+        1,
+        "Lipia 1,000/= VIP sasa kutazama kila video za kila aina bila kizuizi.",
+        true
+      );
+      const allVids = sliderTrack.querySelectorAll("video");
+      const activeVid = allVids[currentIndex];
+      if (activeVid) {
+        forceAutoplay(activeVid, true);
+      }
+      scheduleNextSlowSlide();
+    }
+
+    function handleSlideState(fromAutoSlide) {
+      clearTimers();
+      const allVids = sliderTrack.querySelectorAll("video");
+      const logicalIndex = currentIndex % videos.length;
+
+      allVids.forEach((v, idx) => {
+        if (idx !== currentIndex) {
+          v.pause();
+        }
+      });
+
+      if (accessLevel >= 2) {
+        paywallModal.classList.remove("active");
+        teaserBanner.classList.remove("active");
+        const activeVid = allVids[currentIndex];
+        if (activeVid) {
+          activeVid.controls = true;
+          forceAutoplay(activeVid, false);
+        }
+        return;
+      }
+
+      if (accessLevel === 1) {
+        if (logicalIndex <= 2) {
+          paywallModal.classList.remove("active");
+          teaserBanner.classList.remove("active");
+          const activeVid = allVids[currentIndex];
+          if (activeVid) {
+            activeVid.controls = true;
+            forceAutoplay(activeVid, false);
+          }
+          return;
+        }
+
+        allVids.forEach((v) => {
+          v.pause();
+          v.currentTime = 0;
+          v.controls = false;
+        });
+        openPaywall(
+          2,
+          "Lipia 1,000/= VIP sasa kutazama kila video za kila aina bila kizuizi.",
+          false
+        );
+        return;
+      }
+
+      if (!slowSlideStarted && currentIndex === 0) {
+        paywallModal.classList.remove("active");
+        teaserBanner.classList.remove("active");
+        const firstVid = allVids[0];
+        if (firstVid) {
+          firstVid.controls = false;
+          firstVid.currentTime = 0;
+          forceAutoplay(firstVid, false);
+        }
+        teaserTimer = setTimeout(() => {
+          if (accessLevel === 0 && currentIndex === 0 && !slowSlideStarted) {
+            triggerTeaserEndAndStartSlowSlides();
+          }
+        }, teaserSeconds * 1000);
+        return;
+      }
+
+      slowSlideStarted = true;
+      allVids.forEach((v, idx) => {
+        if (idx !== currentIndex) {
+          v.pause();
+          v.currentTime = 0;
+        }
+        v.controls = false;
+      });
+
+      const activeVid = allVids[currentIndex];
+      if (activeVid) {
+        activeVid.currentTime = 0;
+        forceAutoplay(activeVid, true);
+      }
+
+      openPaywall(
+        1,
+        "Lipia 1,000/= VIP sasa kutazama kila video za kila aina bila kizuizi.",
+        true
+      );
+
+      if (fromAutoSlide) {
+        scheduleNextSlowSlide();
+      }
+    }
+
+    function createSlideElement(item, realIndex, isClone) {
+      const slide = document.createElement("div");
+      slide.className = "slide";
+
+      const vid = document.createElement("video");
+      vid.src = item.src;
+      vid.playsInline = true;
+      vid.autoplay = !isClone && realIndex === 0;
+      vid.setAttribute("webkit-playsinline", "true");
+      vid.controls = accessLevel >= 1;
+      vid.preload = realIndex === 0 ? "auto" : "metadata";
+
+      vid.addEventListener("play", () => {
+        if (accessLevel >= 2) return;
+
+        if (accessLevel === 1 && realIndex >= 3) {
+          vid.pause();
+          vid.currentTime = 0;
+          openPaywall(
+            2,
+            "Lipia 1,000/= VIP sasa kutazama kila video za kila aina bila kizuizi.",
+            false
+          );
+          return;
+        }
+
+        if (accessLevel === 0 && !slowSlideStarted && realIndex >= 1) {
+          vid.pause();
+          vid.currentTime = 0;
+          openPaywall(
+            1,
+            "Lipia 1,000/= VIP sasa kutazama kila video za kila aina bila kizuizi.",
+            false
+          );
+        }
+      });
+
+      vid.addEventListener("timeupdate", () => {
+        if (accessLevel === 0 && !slowSlideStarted && !isClone && realIndex === 0 && vid.currentTime >= teaserSeconds) {
+          triggerTeaserEndAndStartSlowSlides();
+        }
+      });
+
+      vid.addEventListener("ended", () => {
+        if (accessLevel >= 2) {
+          goToSlide(realIndex + 1, false);
+          return;
+        }
+
+        if (accessLevel === 1) {
+          if (realIndex < 2) {
+            goToSlide(realIndex + 1, false);
+          } else {
+            openPaywall(
+              2,
+              "Lipia 1,000/= VIP sasa kutazama kila video za kila aina bila kizuizi.",
+              false
+            );
+          }
+          return;
+        }
+
+        if (slowSlideStarted) {
+          vid.currentTime = 0;
+          forceAutoplay(vid, true);
+        } else {
+          triggerTeaserEndAndStartSlowSlides();
+        }
+      });
+
+      slide.appendChild(vid);
+      return slide;
+    }
+
+    function buildSlides() {
+      sliderTrack.innerHTML = "";
+      videos.forEach((item, index) => {
+        sliderTrack.appendChild(createSlideElement(item, index, false));
+      });
+      if (videos.length > 1) {
+        sliderTrack.appendChild(createSlideElement(videos[0], 0, true));
+      }
+
+      updateUI(true);
+      handleSlideState(false);
+    }
+
+    function updateUI(instant) {
+      sliderTrack.style.transition = instant ? "none" : slideTransitionStyle;
+      sliderTrack.style.transform = `translateX(-${currentIndex * 100}vw)`;
+      const logicalIndex = currentIndex % videos.length;
+      videoTitle.textContent = videos[logicalIndex].title;
+    }
+
+    function goToSlide(targetIndex, fromAutoSlide) {
+      if (loopResetTimer) {
+        clearTimeout(loopResetTimer);
+        loopResetTimer = null;
+      }
+
+      if (targetIndex < 0) {
+        currentIndex = videos.length - 1;
+        updateUI(false);
+        handleSlideState(Boolean(fromAutoSlide));
+        return;
+      }
+
+      if (targetIndex === videos.length && videos.length > 1) {
+        currentIndex = videos.length;
+        updateUI(false);
+        handleSlideState(Boolean(fromAutoSlide));
+
+        loopResetTimer = setTimeout(() => {
+          const allVids = sliderTrack.querySelectorAll("video");
+          const cloneVid = allVids[videos.length];
+          const firstVid = allVids[0];
+          const savedTime = cloneVid ? cloneVid.currentTime : 0;
+
+          if (cloneVid) cloneVid.pause();
+          currentIndex = 0;
+          updateUI(true);
+          void sliderTrack.offsetWidth;
+
+          if (firstVid) {
+            firstVid.currentTime = savedTime;
+            firstVid.muted = accessLevel < 1;
+            firstVid.play().catch(() => {});
+          }
+        }, 870);
+        return;
+      }
+
+      if (targetIndex > videos.length) {
+        targetIndex = 0;
+      }
+
+      currentIndex = targetIndex;
+      updateUI(false);
+      handleSlideState(Boolean(fromAutoSlide));
+    }
+
+    function goToPayment() {
+      const targetLink = pendingPaymentStage === 2 ? FINAL_PAYMENT_LINK : SNIPPE_PAYMENT_LINK;
+      window.location.href = targetLink;
+    }
+
+    prevBtn.addEventListener("click", () => {
+      goToSlide(currentIndex - 1, false);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      goToSlide(currentIndex + 1, false);
+    });
+
+    openPaywallTop.addEventListener("click", () => {
+      if (accessLevel < 2) {
+        openPaywall(
+          accessLevel === 1 ? 2 : 1,
+          "Lipia 1,000/= VIP sasa kutazama kila video za kila aina bila kizuizi.",
+          accessLevel === 0 && slowSlideStarted
+        );
+      }
+    });
+
+    confirmPayBtn.addEventListener("click", goToPayment);
+    bannerPayBtn.addEventListener("click", goToPayment);
+
+    let touchStartX = 0;
+    let touchEndX = 0;
+
+    sliderTrack.addEventListener("touchstart", (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    sliderTrack.addEventListener("touchend", (e) => {
+      touchEndX = e.changedTouches[0].screenX;
+      const diff = touchStartX - touchEndX;
+      if (Math.abs(diff) > 50) {
+        if (diff > 0) {
+          goToSlide(currentIndex + 1, false);
+        } else {
+          goToSlide(currentIndex - 1, false);
+        }
+      }
+    }, { passive: true });
+
+    checkAndPersistUnlock();
+    updateVipBadge();
+    buildSlides();
+  </script>
+</body>
+</html>
